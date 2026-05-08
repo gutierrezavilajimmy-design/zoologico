@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zoo Amazonas PRO | Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1b5e20;
+            --secondary: #2e7d32;
+            --accent: #81c784;
+            --bg: #f0f4f3;
+            --white: #ffffff;
+            --text: #2c3e50;
+        }
+
+        body { font-family: 'Poppins', sans-serif; background-color: var(--bg); margin: 0; color: var(--text); }
+        
+        header { 
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white; text-align: center; padding: 50px 20px; 
+            clip-path: polygon(0 0, 100% 0, 100% 90%, 0 100%);
+        }
+
+        /* Buscador y Filtros */
+        .search-container {
+            max-width: 800px;
+            margin: -30px auto 20px;
+            padding: 20px;
+            background: var(--white);
+            border-radius: 50px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 10px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .search-container input {
+            flex: 2;
+            border: none;
+            padding: 10px 25px;
+            font-size: 1rem;
+            outline: none;
+            border-radius: 30px;
+        }
+
+        .search-container select {
+            flex: 1;
+            border: none;
+            border-left: 2px solid #eee;
+            padding: 10px;
+            outline: none;
+            color: var(--secondary);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .container { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); 
+            gap: 25px; padding: 40px 20px; max-width: 1200px; margin: auto; 
+        }
+
+        /* Tarjetas Estilo Pro */
+        .card { 
+            background: var(--white); border-radius: 25px; overflow: hidden; 
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+            transition: all 0.4s ease; cursor: pointer; position: relative;
+        }
+
+        .card:hover { transform: translateY(-10px); box-shadow: 0 20px 40px rgba(0,0,0,0.15); }
+
+        .card img { width: 100%; height: 220px; object-fit: cover; transition: 0.5s; }
+        .card:hover img { transform: scale(1.05); }
+
+        .card-body { padding: 20px; text-align: center; }
+        .card-body h3 { margin: 5px 0; color: var(--primary); font-size: 1.4rem; }
+        .card-body .tag { 
+            background: #e8f5e9; color: var(--secondary); 
+            padding: 4px 12px; border-radius: 15px; font-size: 0.75rem; 
+            font-weight: 600; text-transform: uppercase; 
+        }
+
+        /* Modal Ultra Moderno */
+        #detalle-modal { 
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(10px); z-index: 1000; 
+        }
+
+        .modal-content { 
+            background: var(--white); max-width: 850px; margin: 30px auto; 
+            border-radius: 30px; padding: 40px; position: relative;
+            animation: slideUp 0.4s ease;
+        }
+
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .close-btn { position: absolute; top: 20px; right: 25px; font-size: 35px; cursor: pointer; color: #999; }
+
+        .grid-details { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 30px; }
+        .detail-item { background: #f8faf9; padding: 20px; border-radius: 20px; border-bottom: 4px solid var(--accent); }
+        .detail-item h4 { margin: 0 0 10px 0; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+
+        @media (max-width: 768px) {
+            .search-container { flex-direction: column; border-radius: 20px; margin: -20px 20px 0; }
+            .search-container select { border-left: none; border-top: 2px solid #eee; }
+            .grid-details { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🦁 Zoo Amazonas PRO</h1>
+    <p>Sistema de Gestión de Especies y Rutas</p>
+</header>
+
+<div class="search-container">
+    <input type="text" id="searchInput" placeholder="Buscar por nombre (ej. León)..." onkeyup="filtrar()">
+    <select id="zonaFilter" onchange="filtrar()">
+        <option value="todos">Todas las Zonas</option>
+        <option value="Sabana Africana">Sabana Africana</option>
+        <option value="Selva Asiática">Selva Asiática</option>
+        <option value="Montaña">Montaña</option>
+        <option value="Ríos">Ríos</option>
+        <option value="Bosque">Bosque</option>
+        <option value="Desierto">Desierto</option>
+    </select>
+</div>
+
+<div class="container" id="galeria"></div>
+
+<div id="detalle-modal" onclick="if(event.target == this) cerrarDetalle()">
+    <div class="modal-content">
+        <span class="close-btn" onclick="cerrarDetalle()">&times;</span>
+        <div style="display: flex; gap: 30px; align-items: center; flex-wrap: wrap;">
+            <img id="m-img" style="width: 250px; height: 250px; border-radius: 20px; object-fit: cover; box-shadow: 0 10px 20px rgba(0,0,0,0.1);">
+            <div style="flex: 1; min-width: 300px;">
+                <h2 id="m-nombre" style="font-size: 2.8rem; margin: 0; color: var(--primary);"></h2>
+                <i id="m-cientifico" style="color: #7f8c8d; font-size: 1.2rem;"></i>
+                <p id="m-desc" style="margin-top: 15px; font-size: 1.1rem; line-height: 1.6;"></p>
+            </div>
+        </div>
+        
+        <div class="grid-details">
+            <div class="detail-item">
+                <h4>🌍 Ecosistema</h4>
+                <p><strong>Ubicación:</strong> <span id="m-zona"></span></p>
+                <p><strong>Clima:</strong> <span id="m-hab"></span></p>
+            </div>
+            <div class="detail-item">
+                <h4>👨‍⚕️ Staff Responsable</h4>
+                <p><strong>Cuidador:</strong> <span id="m-cuid"></span></p>
+                <p><strong>Guía:</strong> <span id="m-guia"></span></p>
+            </div>
+            <div class="detail-item">
+                <h4>🗺️ Ruta de Visita</h4>
+                <p><strong>Itinerario:</strong> <span id="m-iti"></span></p>
+                <p><strong>Punto Encuentro:</strong> Acceso A</p>
+            </div>
+            <div class="detail-item">
+                <h4>⏰ Horarios</h4>
+                <p><strong>Alimentación:</strong> 09:00 AM</p>
+                <p><strong>Tour Guiado:</strong> <span id="m-hora"></span></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const zooData = {
+        especies: [
+            { id: "leon", nombre: "León", cientifico: "Panthera leo", zona: "Sabana Africana", habitats: "Sabana Cálida", desc: "El gran felino africano, vive en manadas familiares.", img: "https://images.unsplash.com/photo-1546182990-dffeafbe841d?w=600" },
+            { id: "tigre", nombre: "Tigre", cientifico: "Panthera tigris", zona: "Selva Asiática", habitats: "Selva Húmeda", desc: "Depredador solitario con rayas únicas de camuflaje.", img: "https://images.unsplash.com/photo-1508817628294-5a453fa0b8fb?w=600" },
+            { id: "elefante", nombre: "Elefante", cientifico: "Loxodonta", zona: "Sabana Africana", habitats: "Llanura", desc: "Animal majestuoso con una estructura social compleja.", img: "https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?w=600" },
+            { id: "jirafa", nombre: "Jirafa", cientifico: "Giraffa", zona: "Sabana Africana", habitats: "Acacias", desc: "El animal más alto del mundo, capaz de comer de las copas.", img: "https://images.unsplash.com/photo-1547721064-36202335172b?w=600" },
+            { id: "cebra", nombre: "Cebra", cientifico: "Equus quagga", zona: "Sabana Africana", habitats: "Herbazal", desc: "Sus rayas confunden a los depredadores en movimiento.", img: "https://images.unsplash.com/photo-1501705388883-4ed8a543392c?w=600" },
+            { id: "oso", nombre: "Oso Pardo", cientifico: "Ursus arctos", zona: "Montaña", habitats: "Bosque Alpino", desc: "Fuerte y ágil, excelente pescador y recolector.", img: "https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?w=600" },
+            { id: "lobo", nombre: "Lobo Gris", cientifico: "Canis lupus", zona: "Montaña", habitats: "Bosque Nevado", desc: "Cazador en manada altamente inteligente.", img: "https://images.unsplash.com/photo-1590424753242-f09d13a6bc20?w=600" },
+            { id: "zorro", nombre: "Zorro", cientifico: "Vulpes vulpes", zona: "Bosque", habitats: "Pradera", desc: "Destaca por su astucia y adaptabilidad.", img: "https://images.unsplash.com/photo-1474511320723-9a5617389965?w=600" },
+            { id: "gorila", nombre: "Gorila", cientifico: "Gorilla", zona: "Selva Asiática", habitats: "Selva Densa", desc: "Primate robusto con vínculos familiares muy fuertes.", img: "https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=600" },
+            { id: "hipopotamo", nombre: "Hipopótamo", cientifico: "Hippopotamus", zona: "Ríos", habitats: "Lagos", desc: "Agresivo en el agua pero tranquilo en tierra firme.", img: "https://images.unsplash.com/photo-1501491505116-44045571df9c?w=600" },
+            { id: "cocodrilo", nombre: "Cocodrilo", cientifico: "Crocodylus", zona: "Ríos", habitats: "Pantano", desc: "Reptil prehistórico de mordedura poderosa.", img: "https://images.unsplash.com/photo-1549240923-93a2e080e653?w=600" },
+            { id: "serpiente", nombre: "Serpiente", cientifico: "Python", zona: "Desierto", habitats: "Árido", desc: "Especialista en emboscadas silenciosas.", img: "https://images.unsplash.com/photo-1528158222524-d4d912d2e208?w=600" }
+        ],
+        staff: { cuidador: "Ana López", guia: "Juan Pérez", itinerario: "IT-PRO-01", hora: "10:00 AM" }
+    };
+
+    function mostrarGaleria(lista) {
+        const galeria = document.getElementById('galeria');
+        galeria.innerHTML = "";
+        lista.forEach(animal => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.onclick = () => verDetalle(animal.id);
+            div.innerHTML = `
+                <img src="${animal.img}">
+                <div class="card-body">
+                    <span class="tag">${animal.zona}</span>
+                    <h3>${animal.nombre}</h3>
+                </div>
+            `;
+            galeria.appendChild(div);
+        });
+    }
+
+    function filtrar() {
+        const texto = document.getElementById('searchInput').value.toLowerCase();
+        const zona = document.getElementById('zonaFilter').value;
+        
+        const filtrados = zooData.especies.filter(a => {
+            const coincideNombre = a.nombre.toLowerCase().includes(texto);
+            const coincideZona = zona === "todos" || a.zona === zona;
+            return coincideNombre && coincideZona;
+        });
+        mostrarGaleria(filtrados);
+    }
+
+    function verDetalle(id) {
+        const a = zooData.especies.find(x => x.id === id);
+        const s = zooData.staff;
+        
+        document.getElementById('m-nombre').innerText = a.nombre;
+        document.getElementById('m-img').src = a.img;
+        document.getElementById('m-cientifico').innerText = a.cientifico;
+        document.getElementById('m-desc').innerText = a.desc;
+        document.getElementById('m-zona').innerText = a.zona;
+        document.getElementById('m-hab').innerText = a.habitats;
+        document.getElementById('m-cuid').innerText = s.cuidador;
+        document.getElementById('m-guia').innerText = s.guia;
+        document.getElementById('m-iti').innerText = s.itinerario;
+        document.getElementById('m-hora').innerText = s.hora;
+        
+        document.getElementById('detalle-modal').style.display = 'block';
+    }
+
+    function cerrarDetalle() { document.getElementById('detalle-modal').style.display = 'none'; }
+
+    // Iniciar
+    mostrarGaleria(zooData.especies);
+</script>
+
+</body>
+</html>

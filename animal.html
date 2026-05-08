@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Detalles del Animal</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header><h1 id="nombre">Cargando...</h1></header>
+    <div style="padding: 20px; background: white; margin: 20px; border-radius: 10px;">
+        <h2 id="cientifico"></h2>
+        <p id="desc"></p>
+        <p><strong>Zona:</strong> <span id="zona"></span></p>
+        <p><strong>Hábitat:</strong> <span id="habitat"></span></p>
+        <hr>
+        <a href="index.html">Volver a la galería</a>
+    </div>
+
+    <script src="datos.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const animalId = urlParams.get('a');
+        const animal = zooData.especies.find(x => x.id === animalId);
+
+        if (animal) {
+            document.getElementById('nombre').innerText = animal.nombre;
+            document.getElementById('cientifico').innerText = animal.cientifico;
+            document.getElementById('desc').innerText = animal.descripcion;
+            document.getElementById('zona').innerText = animal.zona;
+            document.getElementById('habitat').innerText = animal.habitats.join(', ');
+        } else {
+            document.body.innerHTML = "<h1>Error: Animal no encontrado</h1><a href='index.html'>Volver</a>";
+        }
+    </script>
+</body>
+</html>
